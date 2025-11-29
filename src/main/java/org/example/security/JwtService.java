@@ -3,83 +3,114 @@ package org.example.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-//genereaza si valideaza tokenul
+import static org.example.security.TokenType.ACCESS;
 
 @Service
 @RequiredArgsConstructor
 public class JwtService {
 
-    @Value("${jwt.secret}")
-    private String SECRET_KEY;
+    @Value("${jwt.secret-access}")
+    private String ACCESS_SECRET;
 
-    @Value("${jwt.expiration-ms}")
-    private long JWT_EXPIRATION_MS;
+    @Value("${jwt.secret-refresh}")
+    private String REFRESH_SECRET;
 
-    private Key getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
-        return Keys.hmacShaKeyFor(keyBytes);
+    @Value("${jwt.expiration-access-ms}")
+    private long JWT_ACCESS_EXPIRATION_MS;
+
+    @Value("${jwt.expiration-refresh-ms}")
+    private long JWT_REFRESH_EXPIRATION_MS;
+
+
+    private Key getSigningKey(TokenType tokenType) {
+        String secret = (tokenType == ACCESS) ? ACCESS_SECRET : REFRESH_SECRET;
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String buildToken(Map<String, Object> extraClaims, UserDetails user, TokenType tokenType) {
+        long expiration = (tokenType == ACCESS) ? JWT_ACCESS_EXPIRATION_MS : JWT_REFRESH_EXPIRATION_MS;
+
+        return Jwts.builder()
+                .setClaims(extraClaims)
+                .setSubject(user.getUsername())
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(getSigningKey(tokenType), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    // Generează tokenul de acces
+    public String generateAccessToken(JwtUser user) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", user.getId());
+        claims.put("role", user.getAuthorities());
+        claims.put("username", user.getUsername());
+
+        return buildToken(claims, user, ACCESS);
+    }
+
+    // Generează tokenul de refresh
+    public String generateRefreshToken(UserDetails user) {
+        return buildToken(new HashMap<>(), user, TokenType.REFRESH);
     }
 
 
 
-    // Extrage username/email din token
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
 
-    // Extrage orice claim
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
+    public String extractUsername(String token, TokenType type) {
+        return extractClaim(token, Claims::getSubject, type);
+    }
+//primeste JWT si extrage payload-ul
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver, TokenType type) {
+        final Claims claims = extractAllClaims(token, type);
         return claimsResolver.apply(claims);
     }
-
-    private Claims extractAllClaims(String token) {
+//verifica semnatura tokenului, extrage toate claim-urile
+    private Claims extractAllClaims(String token, TokenType type) {
         return Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
+                .setSigningKey(getSigningKey(type))
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
     }
 
-    // Verifică dacă token-ul este valid
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
+    private Date extractExpiration(String token, TokenType type) {
+        return extractClaim(token, Claims::getExpiration, type);
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
+    private boolean isTokenExpired(String token, TokenType type) {
+        return extractExpiration(token, type).before(new Date());
     }
 
-    private Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
+    // --- Validare token ---
+
+    // Verifică dacă tokenul aparține unui user și nu a expirat
+    public boolean isTokenValid(String token, UserDetails userDetails, TokenType type) {
+        final String username = extractUsername(token, type);
+        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token, type);
     }
 
-    // Generează token pentru user
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
-    }
-
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return Jwts.builder()
-                .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername()) // de obicei email
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION_MS))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                .compact();
+    // Verifică doar dacă tokenul este valid (fără user)
+    public boolean isTokenValid(String token, TokenType type) {
+        try {
+            extractAllClaims(token, type); // dacă e invalid, va arunca excepție
+            return !isTokenExpired(token, type);
+        } catch (Exception e) {
+            System.out.println("Token invalid: " + e.getMessage());
+            return false;
+        }
     }
 }

@@ -11,6 +11,7 @@ import org.example.mapper.CumparatorMapper;
 import org.example.model.*;
 import org.example.repository.ComandaRepository;
 import org.example.repository.CumparatorRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,20 +20,19 @@ public class ComandaService {
     private final ComandaRepository comandaRepository;
     private final CumparatorRepository cumparatorRepository;
 
-
-
-
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CUMPARATOR')")
     public ComandaDto adaugaComanda(ComandaDto comandaDto) {
         ComandaModel comandaModel = ComandaMapper.toEntity(comandaDto);
         ComandaModel comandaSalvata = comandaRepository.save(comandaModel);
         return ComandaMapper.toDto(comandaSalvata);
     }
 
-
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CUMPARATOR')")
     public Optional<ComandaModel> gasesteComanda(int id) {
         return comandaRepository.findById(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CUMPARATOR')")
     public List<ComandaDto> gasesteToateComenzile(){
         return comandaRepository.findAll()
                 .stream()
@@ -40,8 +40,7 @@ public class ComandaService {
                 .toList();
     }
 
-
-
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CUMPARATOR')")
     public Optional<ComandaDto> updateCompletComanda(int id, ComandaDto comandaDto) {
         return comandaRepository.findById(id).map(existingComanda -> {
             existingComanda.setDataProcurarii(comandaDto.getDataProcurarii());
@@ -51,7 +50,7 @@ public class ComandaService {
             return ComandaMapper.toDto(comandaModel);
         });
     }
-
+    @PreAuthorize("hasRole('ADMIN') or hasRole('VANZATOR')")
     public Optional<ComandaDto> updateStatutul(int id, String statutul) {
         return comandaRepository.findById(id).map(existingComanda -> {
             existingComanda.setStatutul(statutul);
@@ -60,6 +59,7 @@ public class ComandaService {
         });
 
     }
+    @PreAuthorize("hasRole('ADMIN')")
         public void deleteComanda(int id){
           comandaRepository.deleteById(id);
         }

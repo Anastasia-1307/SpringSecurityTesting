@@ -8,6 +8,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+
+import java.util.stream.Collectors;
+
 //Este puntea între baza de date și Spring Security.
 //Transformă UserModel → JwtUser (UserDetails).
 //Maparea rolurilor permite autorizarea bazată pe roluri.
@@ -19,8 +22,9 @@ public class JwtUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        return userRepository.findByEmail(email)
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        System.out.println("Trying to load user: " + username);
+        return userRepository.findByUsername(username)
                 .map(user -> new JwtUser(
                         user.getId(),
                         user.getUsername(),
@@ -28,8 +32,11 @@ public class JwtUserDetailsService implements UserDetailsService {
                         user.getPassword(),
                         user.getRoles().stream()
                                 .map(role -> new SimpleGrantedAuthority(role.getRole().name()))
-                                .toList() // transformă Set<RoleModel> în List<GrantedAuthority>
+                                .collect(Collectors.toList())
                 ))
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                .orElseThrow(() -> {
+                    System.out.println("User not found in DB: " + username);
+                    return new UsernameNotFoundException("User not found");
+                });
     }
 }

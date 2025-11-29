@@ -7,10 +7,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 //pentru a verifica token-ul JWT și pentru a seta autentificarea în SecurityContext,
-// autentificare și autorizare în Spring Security.
+// autentificare și autorizare în Spring Security. - verificata de interfata UserDetails
 @Getter
 @RequiredArgsConstructor
-public class JwtUser implements UserDetails {
+public class  JwtUser implements UserDetails {
 
     private final Long id;
     private final String username;
@@ -23,7 +23,7 @@ public class JwtUser implements UserDetails {
 
     @Override
     public String getUsername() {
-        return email; // autentificarea se face prin email
+        return username; // autentificarea se face prin username
     }
 
     @Override
@@ -34,7 +34,7 @@ public class JwtUser implements UserDetails {
 
     @Override
     public boolean isCredentialsNonExpired() { return true; }
-
+// daca userul e activ si are nevoie de auth
     @Override
     public boolean isEnabled() { return true; }
 }

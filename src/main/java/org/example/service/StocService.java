@@ -6,6 +6,7 @@ import org.example.mapper.StocMapper;
 import org.example.model.CarteModel;
 import org.example.model.StocModel;
 import org.example.repository.StocRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import java.util.*;
 @Service
@@ -16,25 +17,25 @@ public class StocService {
     private StocModel stoc;
 
 
-
+    @PreAuthorize("hasRole('ADMIN')")
     public StocDto adaugaStoc(StocDto stocDto) {
         StocModel stocModel = StocMapper.toEntity(stocDto);
         StocModel stocSalvat = stocRepository.save(stocModel);
         return StocMapper.toDto(stocSalvat);
     }
-
+    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
     public Optional<StocDto> gasesteStoc(int id) {
     return stocRepository.findById(id).map(StocMapper::toDto);
     }
 
-
+    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
     public List<StocDto> gasesteToateStocurile() {
        return stocRepository.findAll().stream().map(StocMapper::toDto).toList();
     }
 
 
 
-
+    @PreAuthorize("hasRole('ADMIN')")
     public Optional<StocDto> updateCompleteStoc(int id, StocDto stocDto) {
         return stocRepository.findById(id).map(existingStoc -> {
             existingStoc.setCantitate(stocDto.getCantitate());
@@ -43,6 +44,7 @@ public class StocService {
         });
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public Optional<StocDto> updateCantitate(int id, int cantitate) {
         return stocRepository.findById(id).map(existingStoc -> {
             existingStoc.setCantitate(cantitate);
@@ -51,6 +53,7 @@ public class StocService {
         });
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteStoc(int id){
         stocRepository.deleteById(id);
     }

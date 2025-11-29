@@ -1,5 +1,4 @@
-FROM openjdk:23
-
+FROM openjdk:26-ea-trixie
 WORKDIR /app
 
 ARG JAR_FILE=target/*.jar

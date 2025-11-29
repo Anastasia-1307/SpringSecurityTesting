@@ -56,16 +56,13 @@ public class DataLoader {
         carteDto.setPret(new BigDecimal("60.99"));
         carteDto.setIsbn("8907654563213");
         carteDto.setEditura("Corint");
-
         carteDto = carteService.adaugaCarte(carteDto);
-
         // Creezi comanda DTO
         ComandaDto comandaDto = new ComandaDto();
         comandaDto.setCumparator(cumparatorDto);
         comandaDto.setDataProcurarii(LocalDate.now());
         comandaDto.setStatutul("INIT");
         comandaDto = comandaService.adaugaComanda(comandaDto);
-
 
         // Creezi OrderItem DTO
         OrderItemDto itemDto = new OrderItemDto();
@@ -75,9 +72,6 @@ public class DataLoader {
         itemDto.setPretUnitate(carteDto.getPret());
         itemDto.setPretTotal(carteDto.getPret().multiply(BigDecimal.valueOf(itemDto.getCantitate())));
 
-        // **Cheamă serviciul cu DTO și ID-uri**
-        // Trebuie să ai în serviciu o metodă de genul:
-        // adaugaItem(OrderItemDto itemDto, Long carteId, Long comandaId)
         orderItemService.adaugaItem(itemDto);
     }
 }

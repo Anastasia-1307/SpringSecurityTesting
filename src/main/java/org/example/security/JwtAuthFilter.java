@@ -2,53 +2,91 @@ package org.example.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.util.prefs.Preferences;
 
-
-//scopul: să valideze JWT-ul din request și să autentifice utilizatorul în Spring Security
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final UserDetailsService userDetailsService;
+    private final JwtUserDetailsService userDetailsService;
+
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-        // Extrage token-ul din header-ul Authorization: Bearer <token>
-        final String authHeader = request.getHeader("Authorization");
-        final String jwtToken;
-        final String username;
+        String requestURI = request.getRequestURI();
 
-        //verifica daca userul e autentificat
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if(requestURI.equals("/refresh")) {
+            String refreshToken = extractTokenFromCookie(request, "refresh_token");
+            if(refreshToken == null || !jwtService.isTokenValid(refreshToken, TokenType.REFRESH)) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or missing refresh token!");
+                return;
+            }
+            String username = jwtService.extractUsername(refreshToken, TokenType.REFRESH);
+            UserDetails authUserDetails = userDetailsService.loadUserByUsername(username);
+            Authentication authentication = new UsernamePasswordAuthenticationToken(authUserDetails, null, authUserDetails.getAuthorities());
+
+        }
+
+
+        System.out.println("Request path: " + request.getServletPath());
+        System.out.println("Authorization header: " + request.getHeader("Authorization"));
+        String path = request.getServletPath();
+
+        // Ignoră endpoint-urile publice
+        if (path.startsWith("/api/auth/")) {
             filterChain.doFilter(request, response);
             return;
         }
+        // Extrage tokenul din header
+        final String authHeader = request.getHeader("Authorization");
 
-        jwtToken = authHeader.substring(7); // eliminăm "Bearer "
-        username = jwtService.extractUsername(jwtToken);
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new AccessDeniedException("Missing or invalid Authorization header");
+        }
+        final String jwtToken = authHeader.substring(7);
+        final String username;
 
-        // Dacă userul nu este autentificat deja
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        try {
+            username = jwtService.extractUsername(jwtToken, TokenType.ACCESS);
+        } catch (Exception e) {
+            throw new AccessDeniedException("Invalid JWT token: " + e.getMessage());
+        }
+
+        if (username == null) {
+            throw new AccessDeniedException("JWT does not contain a valid username");
+        }
+
+
+        // Dacă utilizatorul nu e deja autentificat
+        // Validează tokenul de acces, creeaza tokenul la auth
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-            //verifica daca tokenul e valid si creeaza tokenul cu useri si roluri
-            if (jwtService.isTokenValid(jwtToken, userDetails)) {
+
+                if (!jwtService.isTokenValid(jwtToken, userDetails, TokenType.ACCESS)) {
+                    throw new AccessDeniedException("JWT token is expired or invalid");
+                }
+
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,
@@ -56,11 +94,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                 userDetails.getAuthorities()
                         );
 
-                // Setează contextul de securitate
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
+
+            filterChain.doFilter(request, response);
         }
 
-        filterChain.doFilter(request, response);
+        private String extractTokenFromCookie(HttpServletRequest request, String cookieName) {
+        if(request.getCookies() == null) return null;
+        for(Cookie cookie: request.getCookies()) {
+            if(cookie.getName().equals(cookieName)) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+        }
     }
-}

@@ -5,6 +5,7 @@ import org.example.dto.CarteDto;
 import org.example.mapper.CarteMapper;
 import org.example.model.*;
 import org.example.repository.CarteRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.*;
 
 import java.math.BigDecimal;
@@ -18,7 +19,7 @@ public class CarteService {
     private final CarteRepository carteRepository;
 
 
-
+    @PreAuthorize("hasRole('ADMIN')")
     public CarteDto adaugaCarte(CarteDto carteDto) {
         CarteModel carte = CarteMapper.toEntity(carteDto);      // DTO -> Model
         CarteModel salvata = carteRepository.save(carte);       // Salvează în DB
@@ -26,12 +27,14 @@ public class CarteService {
     }
 
 
+    @PreAuthorize("hasRole('ADMIN') or hasRole('VANZATOR')")
     public Optional<CarteModel> gasesteCarte(int id) {
         return carteRepository.findById(id);
                                     // Model -> DTO
     }
 
     // Toate cărțile
+    @PreAuthorize("hasRole('ADMIN') or hasRole('VANZATOR')")
     public List<CarteDto> gasesteToateCartile() {
         return carteRepository.findAll()
                 .stream()
@@ -40,6 +43,7 @@ public class CarteService {
     }
 
     // Update complet (PUT)
+    @PreAuthorize("hasRole('ADMIN')")
     public Optional<CarteDto> updateCompletCarte(int id, CarteDto carteDto) {
         return carteRepository.findById(id)
                 .map(existing -> {
@@ -54,6 +58,7 @@ public class CarteService {
     }
 
     // Update preț (PATCH)
+    @PreAuthorize("hasRole('ADMIN')")
     public Optional<CarteDto> updatePretul(int id, BigDecimal pretNou) {
         return carteRepository.findById(id)
                 .map(existing -> {
@@ -64,6 +69,7 @@ public class CarteService {
     }
 
     // Ștergere carte
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteCarte(int id){
         carteRepository.deleteById(id);
     }

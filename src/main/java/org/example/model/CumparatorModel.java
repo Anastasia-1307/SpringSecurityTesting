@@ -39,7 +39,6 @@ public class CumparatorModel {
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     private UserModel user;
 
-
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "cumparator_roles",
