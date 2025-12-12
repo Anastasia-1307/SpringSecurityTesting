@@ -2,6 +2,7 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.dto.UserDto;
+import org.example.exception.UserNotFound;
 import org.example.mapper.UserMapper;
 import org.example.model.ERole;
 import org.example.model.UserModel;
@@ -38,6 +39,12 @@ public class UserController {
 
     @GetMapping("/{username}")
     public UserDto getUserByUsername(@PathVariable String username) {
-        return UserMapper.toDTO(userService.getUserByUsername(username));
+
+        UserModel user = userService.getUserByUsername(username);
+        if (user == null) {
+            throw new UserNotFound("User-ul " + username + " nu există");
+        }
+
+        return UserMapper.toDTO(user);
     }
 }

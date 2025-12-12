@@ -11,5 +11,6 @@ public class CumparatorDto {
     private String prenume;
     private String email;
     private String adresa;
+    private Long userId;
 
 }

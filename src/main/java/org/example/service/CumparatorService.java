@@ -17,22 +17,22 @@ import org.springframework.stereotype.Service;
 public class CumparatorService {
     private final CumparatorRepository cumparatorRepository;
 
-    @PreAuthorize("hasRole('ADMIN')")
+
     public CumparatorDto adaugaCumparator(CumparatorDto cumparatorDto) {
         CumparatorModel cumparatorModel = CumparatorMapper.toEntity(cumparatorDto);
         CumparatorModel cumparatorSalvat = cumparatorRepository.save(cumparatorModel);
         return CumparatorMapper.toDto(cumparatorSalvat);
     }
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public Optional<CumparatorDto> gasesteCumparator(int id) {
         return cumparatorRepository.findById(id).map(CumparatorMapper::toDto);
     }
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public List<CumparatorDto> gasesteTotiCumparatorii() {
         return cumparatorRepository.findAll().stream().map(CumparatorMapper::toDto).toList();
     }
 
-    @PreAuthorize("hasRole('CUMPARATOR')")
+
     public Optional<CumparatorDto> updateCompleteCumparator(int id, CumparatorDto cumparatorDto) {
         return cumparatorRepository.findById(id).map(existingCumparator -> {
             existingCumparator.setNume(cumparatorDto.getNume());
@@ -44,7 +44,7 @@ public class CumparatorService {
         });
 
     }
-    @PreAuthorize(" hasRole('CUMPARATOR')")
+
     public Optional<CumparatorDto> updateAdresa(int id, String adresa) {
         return cumparatorRepository.findById(id).map(existingCumparator -> {
             existingCumparator.setAdresa(adresa);
@@ -52,7 +52,7 @@ public class CumparatorService {
             return CumparatorMapper.toDto(updated);
         });
     }
-    @PreAuthorize("hasRole('ADMIN')")
+
     public void deleteCumparator(int id) {
         cumparatorRepository.deleteById(id);
     }

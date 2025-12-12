@@ -17,12 +17,14 @@ public class CumparatorMapper {
     }
 
     public static CumparatorDto toDto(CumparatorModel cumparatorModel) {
+        Long userId = cumparatorModel.getUser() != null ? cumparatorModel.getUser().getId() : null;
         return new CumparatorDto(
                 cumparatorModel.getId(),
                 cumparatorModel.getNume(),
                 cumparatorModel.getPrenume(),
                 cumparatorModel.getEmail(),
-                cumparatorModel.getAdresa()
+                cumparatorModel.getAdresa(),
+                userId
         );
     }
 }

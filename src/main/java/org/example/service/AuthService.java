@@ -61,7 +61,7 @@ public class AuthService {
                 request.getUsername(),
                 request.getEmail(),
                 request.getPassword(),
-                Set.of(ERole.CUMPARATOR)
+                Set.of(ERole.ROLE_CUMPARATOR)
         );
     }
 }

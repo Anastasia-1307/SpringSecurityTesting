@@ -2,6 +2,7 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.dto.StocDto;
+import org.example.exception.StocNotFound;
 import org.example.model.StocModel;
 import org.example.service.StocService;
 import org.springframework.http.HttpStatus;
@@ -21,14 +22,14 @@ public class StocController {
         return new ResponseEntity<>(salvat, HttpStatus.CREATED);
     }
 
+
     @GetMapping("/{id}")
     public ResponseEntity<StocDto> gasesteStoc(@PathVariable int id){
         Optional<StocDto> stocId = stocService.gasesteStoc(id);
         return stocId
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new StocNotFound("Stocul cu ID " + id + " nu există"));
     }
-
     @GetMapping()
     public ResponseEntity<List<StocDto>> gasesteToateStocurile() {
         List<StocDto> stocuri =  stocService.gasesteToateStocurile();

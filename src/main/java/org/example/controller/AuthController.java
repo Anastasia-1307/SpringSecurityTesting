@@ -104,7 +104,7 @@ public class AuthController {
             }
         }
 
-        // opțional: poți invalida și refresh tokenul din baza de date
+
         return ResponseEntity.ok("Logout successful");
     }
 }

@@ -2,6 +2,7 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.dto.RoleDto;
+import org.example.exception.RoleNotFound;
 import org.example.mapper.RoleMapper;
 import org.example.model.RoleModel;
 import org.example.service.RoleService;
@@ -26,7 +27,7 @@ public class RoleController {
     @GetMapping("/{id}")
     public RoleDto getRoleById(@PathVariable int id) {
         RoleModel role = roleService.getRoleById(id)
-                .orElseThrow(() -> new RuntimeException("Rolul nu există cu id: " + id));
+                .orElseThrow(() -> new RoleNotFound("Rolul nu există cu id: " + id));
         return RoleMapper.toDTO(role);
     }
     @PostMapping

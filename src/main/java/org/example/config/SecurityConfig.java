@@ -32,7 +32,7 @@ public class SecurityConfig {
             "/api/auth/register",
             "/api/auth/login",
             "/carte",
-            "/stoc",
+            "/stoc/**",
             "/api/auth/**",
     };
 

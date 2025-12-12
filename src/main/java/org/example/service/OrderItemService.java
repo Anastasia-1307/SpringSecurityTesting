@@ -25,7 +25,7 @@ public class OrderItemService {
     private final CarteService carteService;
     private final ComandaService comandaService;
 
-    @PreAuthorize("hasRole('ADMIN')")
+
     public OrderItemDto adaugaItem(OrderItemDto dto) {
 
         // Ia entitățile existente direct din DB
@@ -49,18 +49,18 @@ public class OrderItemService {
         return OrderItemMapper.toDto(salvat);
     }
 
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public Optional<OrderItemDto> gasesteOrderItem(int id) {
         return orderItemRepository.findById(id).map(OrderItemMapper::toDto);
     }
 
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public List<OrderItemDto> gasesteToateOrderItem() {
         return orderItemRepository.findAll().stream()
                 .map(OrderItemMapper::toDto)
                 .toList();
     }
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public Optional<OrderItemDto> updateCompleteOrderItem(int id, OrderItemDto dto) {
         return orderItemRepository.findById(id).map(item -> {
             item.setCantitate(dto.getCantitate());
@@ -70,7 +70,7 @@ public class OrderItemService {
             return OrderItemMapper.toDto(updated);
         });
     }
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public Optional<OrderItemDto> updatePretUnitate(int id, BigDecimal pret) {
         return orderItemRepository.findById(id).map(item -> {
             item.setPretUnitate(pret);
@@ -79,7 +79,7 @@ public class OrderItemService {
         });
     }
 
-    @PreAuthorize("hasRole('ADMIN') OR hasRole('VANZATOR')")
+
     public void deleteOrderItem(int id) {
         orderItemRepository.deleteById(id);
     }
